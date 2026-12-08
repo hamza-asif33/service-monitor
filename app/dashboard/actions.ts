@@ -2,25 +2,40 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { calculateStatus } from "@/lib/status";
+import { validateServiceInput, type FormState } from "@/lib/validation";
 
-export async function addService(formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim();
-  const status = String(formData.get("status") ?? "healthy");
-  const latencyMs = Number(formData.get("latencyMs"));
+export async function createService(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const values = {
+    name: String(formData.get("name") ?? ""),
+    latencyMs: String(formData.get("latencyMs") ?? ""),
+  };
 
-  const res = await fetch("http://localhost:4001/items", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-intern-token": "intern-2026",
-    },
-    body: JSON.stringify({ name, status, latencyMs }),
-    cache: "no-store",
-  });
+  const result = validateServiceInput(formData);
+  if (!result.ok) return { ok: false, errors: result.errors, values };
 
-  if (!res.ok) {
-    throw new Error(`Could not add service (HTTP ${res.status})`);
+  const { name, latencyMs } = result.data;
+
+  try {
+    await prisma.service.create({
+      data: { name, latencyMs, status: calculateStatus(latencyMs) },
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return {
+        ok: false,
+        errors: { name: "A service with this name already exists." },
+        values,
+      };
+    }
+    throw e; // unexpected problem (like the database being down) → error.tsx
   }
 
   revalidatePath("/dashboard");
+  return { ok: true, message: `Service "${name}" was created.` };
 }
