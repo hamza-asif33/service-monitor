@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import DeleteButton from "./DeleteButton";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,16 @@ export default async function ServiceDetailPage({
         <div>Created: {service.createdAt.toISOString()}</div>
         <div>Updated: {service.updatedAt.toISOString()}</div>
       </dl>
-    </div>
+
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+        <Link
+          href={`/dashboard/${service.id}/edit`}
+          className="rounded border px-4 py-2"
+        >
+          Edit
+        </Link>
+        <DeleteButton id={service.id} name={service.name} />
+      </div>
+      </div>
   );
 }

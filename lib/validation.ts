@@ -4,6 +4,7 @@ export type FieldErrors = { name?: string; latencyMs?: string };
 export type FormState = {
   ok: boolean;
   message?: string;
+  formError?: string;
   errors?: FieldErrors;
   values?: { name: string; latencyMs: string };
 };
