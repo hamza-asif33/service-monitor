@@ -13,12 +13,48 @@ enum ServiceStatus {
   DOWN
 }
 
+enum Role {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         Role
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  services     Service[]
+  auditLogs    AuditLog[]
+}
+
 model Service {
-  id        String        @id @default(cuid())
-  name      String        @unique
+  id          String        @id @default(cuid())
+  name        String        @unique
   description String
-  status    ServiceStatus
-  latencyMs Int
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  status      ServiceStatus
+  latencyMs   Int
+  createdById String
+  createdBy   User          @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model AuditLog {
+  id          String      @id @default(cuid())
+  action      AuditAction
+  serviceId   String
+  serviceName String
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt   DateTime    @default(now())
 }
